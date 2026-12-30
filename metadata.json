@@ -1,0 +1,6 @@
+{
+  "name": "folio360°",
+  "description": "Fast, offline-first double-entry personal accounts, ledger passbook, and financial statements web application.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
