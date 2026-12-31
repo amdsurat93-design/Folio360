@@ -7,7 +7,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import {Account, AccountSummary} from '../types/accounting';
-import {formatINR} from '../utils/currency';
 import {AccountTypeBadge} from './AccountTypeBadge';
 import {FinacleMenuCommand, MenuShortcutBar} from './MenuShortcutBar';
 
@@ -20,6 +19,7 @@ interface AccountsSummaryScreenProps {
   onCreateAccount: () => void;
   onEditAccount: (account: Account) => void;
   onDeleteAccount: (account: Account) => void;
+  statusBanner?: React.ReactNode;
 }
 
 const INITIAL_RENDER_BATCH = 60;
@@ -34,6 +34,7 @@ export const AccountsSummaryScreen: React.FC<AccountsSummaryScreenProps> = ({
   onCreateAccount,
   onEditAccount,
   onDeleteAccount,
+  statusBanner,
 }) => {
   const [menuAccountId, setMenuAccountId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_RENDER_BATCH);
@@ -91,6 +92,14 @@ export const AccountsSummaryScreen: React.FC<AccountsSummaryScreenProps> = ({
 
           <div className="hidden md:block w-8 shrink-0" aria-hidden="true" />
         </div>
+
+        <div className="md:hidden px-3 pb-2.5">
+          <MenuShortcutBar
+            commands={menuCommands}
+            compact
+            onUnknownCode={onUnknownMenuCode}
+          />
+        </div>
       </header>
 
       <div className="classic-2005-subbar">
@@ -107,7 +116,13 @@ export const AccountsSummaryScreen: React.FC<AccountsSummaryScreenProps> = ({
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3.5 pb-12">
+      {statusBanner && (
+        <div className="bg-[#F1F1EE] border-b border-[#D1D5DB]">
+          <div className="max-w-7xl mx-auto px-3 sm:px-5 py-1">{statusBanner}</div>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3.5 pb-12 space-y-2.5">
         {summaries.length === 0 ? (
           <div className="border border-[#D1D5DB] rounded-[2px] bg-white p-8 sm:p-10 text-left">
             <h3 className="text-[16px] font-bold text-[#111827]">No accounts configured</h3>
@@ -120,15 +135,14 @@ export const AccountsSummaryScreen: React.FC<AccountsSummaryScreenProps> = ({
             </button>
           </div>
         ) : (
-          <section className="rounded-[2px] border border-[#D1D5DB] bg-white overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-left">
+          <section className="rounded-[2px] border border-[#D1D5DB] bg-white overflow-visible">
+            <table className="accounts-summary-table w-full table-fixed border-collapse text-left">
               <thead>
-                <tr className="classic-2005-subbar text-[11.5px] font-bold text-[#111827]">
-                  <th className="py-2.5 px-3 border-r border-[#D1D5DB]">Account Name</th>
-                  <th className="py-2.5 px-3 border-r border-[#D1D5DB] w-[110px]">Category</th>
-                  <th className="py-2.5 px-3 border-r border-[#D1D5DB] text-right w-[82px]">Entries</th>
-                  <th className="py-2.5 px-3 border-r border-[#D1D5DB] text-right w-[165px]">Current Balance (₹)</th>
-                  <th className="py-2.5 px-3 text-center w-[124px]">Action</th>
+                <tr className="classic-2005-subbar text-[11px] sm:text-[11.5px] font-bold text-[#111827]">
+                  <th className="w-[41%] sm:w-[48%] py-2.5 px-2 sm:px-3 border-r border-[#D1D5DB]">Account Name</th>
+                  <th className="w-[21%] sm:w-[18%] py-2.5 px-1.5 sm:px-3 border-r border-[#D1D5DB]">Category</th>
+                  <th className="w-[12%] sm:w-[12%] py-2.5 px-1 sm:px-3 border-r border-[#D1D5DB] text-right">Entries</th>
+                  <th className="w-[26%] sm:w-[22%] py-2.5 px-1 sm:px-3 text-center">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,7 +150,6 @@ export const AccountsSummaryScreen: React.FC<AccountsSummaryScreenProps> = ({
                   const {
                     account,
                     entryCount,
-                    currentBalancePaise,
                   } = summary;
                   const isMenuOpen = menuAccountId === account.id;
 
@@ -146,27 +159,24 @@ export const AccountsSummaryScreen: React.FC<AccountsSummaryScreenProps> = ({
                       onClick={() => onOpenLedger(account.id)}
                       className="odd:bg-white even:bg-[#FAFAFA] hover:bg-[#F3F4F6] border-b border-[#E5E7EB] last:border-b-0 transition-colors cursor-pointer"
                     >
-                      <td className="py-2 px-3 border-r border-[#E5E7EB] font-semibold text-[13px] text-[#111827]">
+                      <td className="py-2 px-2 sm:px-3 border-r border-[#E5E7EB] font-semibold text-[11.5px] sm:text-[13px] text-[#111827] break-words">
                         {account.name}
                       </td>
-                      <td className="py-2 px-3 border-r border-[#E5E7EB]">
+                      <td className="py-2 px-1.5 sm:px-3 border-r border-[#E5E7EB]">
                         <AccountTypeBadge type={account.type} />
                       </td>
-                      <td className="py-2 px-3 border-r border-[#E5E7EB] text-right tabular-nums text-[12.5px] text-[#4B5563]">
+                      <td className="py-2 px-1 sm:px-3 border-r border-[#E5E7EB] text-right tabular-nums text-[11px] sm:text-[12.5px] text-[#4B5563]">
                         {entryCount}
                       </td>
-                      <td className="py-2 px-3 border-r border-[#E5E7EB] text-right tabular-nums font-normal text-[13.5px] text-black">
-                        {formatINR(currentBalancePaise)}
-                      </td>
                       <td
-                        className="py-1.5 px-2 text-center"
+                        className="py-1.5 px-1 sm:px-2 text-center"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="inline-flex items-center gap-1 relative">
+                        <div className="inline-flex items-center gap-0.5 sm:gap-1 relative">
                           <button
                             type="button"
                             onClick={() => onOpenLedger(account.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] border border-[#D1D5DB] bg-white hover:border-[#374151] text-[11.5px] font-bold text-[#111827] cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 rounded-[2px] border border-[#D1D5DB] bg-white hover:border-[#374151] text-[10.5px] sm:text-[11.5px] font-bold text-[#111827] cursor-pointer whitespace-nowrap"
                           >
                             Ledger
                             <ArrowRight className="w-3 h-3" />

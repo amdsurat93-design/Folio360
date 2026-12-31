@@ -43,6 +43,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
+const LOCAL_ONLY = process.env.LOCAL_ONLY === 'true';
 const DATA_DIR = path.resolve(process.env.FOLIO360_DATA_DIR || path.join(__dirname, 'data'));
 const DB_FILE = path.join(DATA_DIR, 'folio360-db.json');
 const DB_BACKUP_FILE = path.join(DATA_DIR, 'folio360-db.backup.json');
@@ -286,6 +287,81 @@ function readDatabase(): DatabasePayload {
   }
 }
 
+function ipv4ToInt(ip: string): number | null {
+  const parts = ip.split('.');
+  if (parts.length !== 4) return null;
+  let value = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const n = Number(part);
+    if (n < 0 || n > 255) return null;
+    value = ((value << 8) | n) >>> 0;
+  }
+  return value >>> 0;
+}
+
+function isPrivateIpv4(ip: string): boolean {
+  const n = ipv4ToInt(ip);
+  if (n === null) return false;
+  const a = (n >>> 24) & 255;
+  const b = (n >>> 16) & 255;
+  return (
+    a === 10 ||
+    a === 127 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  );
+}
+
+function normalizeRemoteAddress(raw: string | undefined): string {
+  if (!raw) return '';
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed.startsWith('::ffff:')) return trimmed.slice(7);
+  return trimmed;
+}
+
+function isSameLocalNetwork(rawRemote: string | undefined): boolean {
+  const ip = normalizeRemoteAddress(rawRemote);
+  if (!ip) return false;
+
+  // Always allow the server phone itself
+  if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('127.')) {
+    return true;
+  }
+
+  // IPv4: must be private AND inside one of this phone's active local subnets
+  const clientInt = ipv4ToInt(ip);
+  if (clientInt !== null) {
+    if (!isPrivateIpv4(ip)) return false;
+
+    const interfaces = os.networkInterfaces();
+    for (const name of Object.keys(interfaces)) {
+      const list = interfaces[name];
+      if (!list) continue;
+      for (const info of list) {
+        if (info.family !== 'IPv4' || info.internal) continue;
+        if (!isPrivateIpv4(info.address)) continue;
+        const ifaceInt = ipv4ToInt(info.address);
+        const maskInt = ipv4ToInt(info.netmask);
+        if (ifaceInt !== null && maskInt !== null) {
+          if ((clientInt & maskInt) === (ifaceInt & maskInt)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  // IPv6: allow only link-local (fe80::/10) or unique-local (fc00::/7)
+  const cleanV6 = ip.split('%')[0];
+  return (
+    /^fe[89ab][0-9a-f]:/.test(cleanV6) ||
+    /^f[cd][0-9a-f]{2}:/.test(cleanV6)
+  );
+}
+
 function getLocalLanAddresses(): string[] {
   const urls: string[] = [];
   const interfaces = os.networkInterfaces();
@@ -294,6 +370,7 @@ function getLocalLanAddresses(): string[] {
     if (!list) continue;
     for (const info of list) {
       if (info.family === 'IPv4' && !info.internal) {
+        if (LOCAL_ONLY && !isPrivateIpv4(info.address)) continue;
         urls.push(`http://${info.address}:${PORT}`);
       }
     }
@@ -302,6 +379,7 @@ function getLocalLanAddresses(): string[] {
 }
 
 function getSafePublicUrl(): string | null {
+  if (LOCAL_ONLY) return null;
   const raw = (process.env.PUBLIC_URL || '').trim();
   if (!raw) return null;
   try {
@@ -317,7 +395,27 @@ function getSafePublicUrl(): string | null {
 
 async function startServer(): Promise<void> {
   const app = express();
-  app.set('trust proxy', 1);
+  if (!LOCAL_ONLY) {
+    app.set('trust proxy', 1);
+  }
+
+  if (LOCAL_ONLY) {
+    app.use((req: Request, res: Response, next) => {
+      const hasProxyHeader = Boolean(
+        req.headers['cf-connecting-ip'] ||
+          req.headers['true-client-ip'] ||
+          req.headers['x-forwarded-for']
+      );
+      if (hasProxyHeader || !isSameLocalNetwork(req.socket.remoteAddress)) {
+        res.status(403).json({
+          error: 'Access blocked: sirf same Wi-Fi / Hotspot network ke devices allowed hain.',
+        });
+        return;
+      }
+      next();
+    });
+  }
+
   app.use(express.json({limit: '10mb'}));
 
   // Ensure DB file exists immediately on boot
@@ -333,6 +431,7 @@ async function startServer(): Promise<void> {
       localUrls: getLocalLanAddresses(),
       publicUrl: getSafePublicUrl(),
       dynamicIpWatch: true,
+      localOnly: LOCAL_ONLY,
     });
   });
 
@@ -473,6 +572,9 @@ async function startServer(): Promise<void> {
     console.log(`\nfolio360° server chal raha hai!`);
     console.log(`Database file: ${DB_FILE}`);
     console.log(`Local browser: http://localhost:${PORT}`);
+    if (LOCAL_ONLY) {
+      console.log(`Same-Network Lock: ON (sirf isi Wi-Fi / Hotspot ke devices open kar sakte hain).`);
+    }
     if (publicUrl) {
       console.log(`Fixed / Tunnel link: ${publicUrl}`);
     }

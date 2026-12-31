@@ -12,14 +12,19 @@ import {
 } from '../utils/currency';
 import {generateId} from '../db/storage';
 import {RadioDotOption} from './RadioDot';
+import {FinacleMenuCommand, MenuShortcutBar} from './MenuShortcutBar';
 
 interface TransactionFormScreenProps {
   accounts: Account[];
   allEntries: TransactionEntry[];
+  menuCommands: FinacleMenuCommand[];
+  onUnknownMenuCode: (code: string) => void;
   editVoucherGroupId?: string;
   presetAccountId?: string;
   onCancel: () => void;
   onSaveVoucher: (entries: TransactionEntry[], replaceVoucherGroupId?: string) => void;
+  onNotify: (text: string, tone?: 'info' | 'success' | 'error') => void;
+  statusBanner?: React.ReactNode;
 }
 
 function makeLine(
@@ -41,10 +46,14 @@ function makeLine(
 export const TransactionFormScreen: React.FC<TransactionFormScreenProps> = ({
   accounts,
   allEntries,
+  menuCommands,
+  onUnknownMenuCode,
   editVoucherGroupId,
   presetAccountId,
   onCancel,
   onSaveVoucher,
+  onNotify,
+  statusBanner,
 }) => {
   const isEditing = Boolean(editVoucherGroupId);
 
@@ -114,6 +123,8 @@ export const TransactionFormScreen: React.FC<TransactionFormScreenProps> = ({
     if (lines.length <= 2) return;
     setLines((prev) => prev.filter((l) => l.key !== key));
     if (errors.length > 0) setErrors([]);
+    setStatusMsg('');
+    onNotify('Transaction line deleted successfully.', 'info');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -166,8 +177,6 @@ export const TransactionFormScreen: React.FC<TransactionFormScreenProps> = ({
     }
   };
 
-  const isBalanced = totals.debit > 0 && totals.debit === totals.credit;
-
   return (
     <div className="min-h-full flex flex-col bg-[#F1F1EE]">
       {/* Classic Finacle Navy Header */}
@@ -191,6 +200,18 @@ export const TransactionFormScreen: React.FC<TransactionFormScreenProps> = ({
               </h1>
             </div>
           </div>
+
+          <div className="hidden md:flex flex-1 justify-end px-2">
+            <MenuShortcutBar commands={menuCommands} onUnknownCode={onUnknownMenuCode} />
+          </div>
+        </div>
+
+        <div className="md:hidden px-3 pb-2.5">
+          <MenuShortcutBar
+            commands={menuCommands}
+            compact
+            onUnknownCode={onUnknownMenuCode}
+          />
         </div>
       </header>
 
@@ -211,6 +232,12 @@ export const TransactionFormScreen: React.FC<TransactionFormScreenProps> = ({
           </div>
         </div>
       </div>
+
+      {statusBanner && (
+        <div className="bg-[#F1F1EE] border-b border-[#D1D5DB]">
+          <div className="max-w-4xl mx-auto px-3 sm:px-5 py-1">{statusBanner}</div>
+        </div>
+      )}
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 pt-3.5 pb-16">
         <form id="voucher-form" onSubmit={handleSubmit} className="space-y-3">
@@ -343,24 +370,8 @@ export const TransactionFormScreen: React.FC<TransactionFormScreenProps> = ({
             })}
           </div>
 
-          {/* Totals Summary Strip */}
-          <div className="rounded-[2px] border border-[#D1D5DB] bg-white grid grid-cols-3 divide-x divide-[#E5E7EB]">
-            <div className="p-3 text-left">
-              <span className="block text-[10.5px] font-bold text-[#4B5563]">
-                Total Debit
-              </span>
-              <span className="block text-[14.5px] sm:text-[16px] font-normal text-black tabular-nums mt-0.5">
-                {formatINR(totals.debit)}
-              </span>
-            </div>
-            <div className="p-3 text-left">
-              <span className="block text-[10.5px] font-bold text-[#4B5563]">
-                Total Credit
-              </span>
-              <span className="block text-[14.5px] sm:text-[16px] font-normal text-black tabular-nums mt-0.5">
-                {formatINR(totals.credit)}
-              </span>
-            </div>
+          {/* Difference Summary Strip */}
+          <div className="rounded-[2px] border border-[#D1D5DB] bg-white">
             <div className="p-3 text-left bg-[#FAFAFA]">
               <span className="block text-[10.5px] font-bold text-[#4B5563]">
                 Difference

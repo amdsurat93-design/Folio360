@@ -189,10 +189,7 @@ export const PrintableReportView: React.FC<PrintableReportViewProps> = ({
               <tr className="border-b-2 border-[#1A1C1E] text-left">
                 <th className="py-2 pr-2">Account</th>
                 <th className="py-2 px-2">Category</th>
-                <th className="py-2 px-2 text-right">Opening (₹)</th>
-                <th className="py-2 px-2 text-right">Debit (₹)</th>
-                <th className="py-2 px-2 text-right">Credit (₹)</th>
-                <th className="py-2 pl-2 text-right">Balance (₹)</th>
+                <th className="py-2 pl-2 text-right">Opening (₹)</th>
               </tr>
             </thead>
             <tbody>
@@ -200,17 +197,8 @@ export const PrintableReportView: React.FC<PrintableReportViewProps> = ({
                 <tr key={s.account.id} className="border-b border-[#E3E5EA] print-break-avoid">
                   <td className="py-1.5 pr-2 font-semibold">{s.account.name}</td>
                   <td className="py-1.5 px-2">{s.account.type}</td>
-                  <td className="py-1.5 px-2 text-right tabular-nums">
+                  <td className="py-1.5 pl-2 text-right tabular-nums">
                     {formatINR(s.account.openingBalancePaise)}
-                  </td>
-                  <td className="py-1.5 px-2 text-right tabular-nums">
-                    {formatINR(s.totalDebitsPaise)}
-                  </td>
-                  <td className="py-1.5 px-2 text-right tabular-nums">
-                    {formatINR(s.totalCreditsPaise)}
-                  </td>
-                  <td className="py-1.5 pl-2 text-right tabular-nums font-normal">
-                    {formatINR(s.currentBalancePaise)}
                   </td>
                 </tr>
               ))}

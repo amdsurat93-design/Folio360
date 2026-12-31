@@ -21,6 +21,7 @@ interface RecentTransactionsScreenProps {
   onEditVoucher: (voucherGroupId: string) => void;
   onDeleteVouchers: (voucherGroupIds: string[]) => void;
   onAddTransaction: () => void;
+  statusBanner?: React.ReactNode;
 }
 
 const DATE_PRESETS: Array<{key: DatePreset; label: string}> = [
@@ -42,6 +43,7 @@ export const RecentTransactionsScreen: React.FC<RecentTransactionsScreenProps> =
   onEditVoucher,
   onDeleteVouchers,
   onAddTransaction,
+  statusBanner,
 }) => {
   const [query, setQuery] = useState('');
   const [datePreset, setDatePreset] = useState<DatePreset>('all');
@@ -157,6 +159,14 @@ export const RecentTransactionsScreen: React.FC<RecentTransactionsScreenProps> =
             <span>Add Tx</span>
           </button>
         </div>
+
+        <div className="md:hidden px-3 pb-2.5">
+          <MenuShortcutBar
+            commands={menuCommands}
+            compact
+            onUnknownCode={onUnknownMenuCode}
+          />
+        </div>
       </header>
 
       {/* Finacle Sub-Header Strip */}
@@ -175,6 +185,12 @@ export const RecentTransactionsScreen: React.FC<RecentTransactionsScreenProps> =
           </span>
         </div>
       </div>
+
+      {statusBanner && (
+        <div className="bg-[#F1F1EE] border-b border-[#D1D5DB]">
+          <div className="max-w-7xl mx-auto px-3 sm:px-5 py-1">{statusBanner}</div>
+        </div>
+      )}
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3.5 pb-12">
         {/* Compact Finacle Criteria Filter Box */}

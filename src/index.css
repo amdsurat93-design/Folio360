@@ -42,6 +42,9 @@
     color: #111111;
     margin: 0;
     padding: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     font-size: 13px;
     -webkit-tap-highlight-color: transparent;
   }
@@ -142,6 +145,19 @@ main table tbody td {
   main table.ledger-passbook-table tbody td {
     padding: 4px 3px !important;
     font-size: 9.5px !important;
+  }
+
+  main table.t-format-table thead th,
+  main table.t-format-table tbody td,
+  main table.t-format-table tfoot td {
+    padding: 4px 3px !important;
+    font-size: 9.5px !important;
+  }
+
+  main table.accounts-summary-table thead th,
+  main table.accounts-summary-table tbody td {
+    padding: 4px 4px !important;
+    font-size: 10.5px !important;
   }
 }
 

@@ -75,6 +75,10 @@ export default function App() {
     setToast({id: Date.now() + Math.random(), text, tone});
   }, []);
 
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
   useEffect(() => {
     let active = true;
     loadDatabase().then((db) => {
@@ -110,6 +114,7 @@ export default function App() {
 
   const navigate = useCallback(
     (next: AppScreen, options?: {replace?: boolean; resetStack?: boolean}) => {
+      setToast(null);
       setScreen((current) => {
         if (options?.resetStack) {
           setHistoryStack([]);
@@ -124,6 +129,7 @@ export default function App() {
   );
 
   const goBack = useCallback(() => {
+    setToast(null);
     setHistoryStack((prev) => {
       if (prev.length === 0) {
         setScreen({name: 'home'});
@@ -193,10 +199,19 @@ export default function App() {
   const confirmDeleteAccount = useCallback(async () => {
     if (!pendingDeleteAccount) return;
     const acc = pendingDeleteAccount;
+    const formattedName = acc.name.replace(
+      /\S+/g,
+      (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+    );
     setPendingDeleteAccount(null);
     setAccounts((prev) => prev.filter((a) => a.id !== acc.id));
-    await removeAccount(acc.id);
-    notify(`Account '${acc.name.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())}' deleted successfully.`, 'info');
+    notify(`Account '${formattedName}' deleted successfully.`, 'info');
+    window.scrollTo({top: 0});
+    try {
+      await removeAccount(acc.id);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to delete account.', 'error');
+    }
   }, [pendingDeleteAccount, notify]);
 
   const handleSaveVoucher = useCallback(
@@ -214,9 +229,9 @@ export default function App() {
 
   const handleDeleteVouchers = useCallback(
     async (voucherGroupIds: string[], successMessage?: string) => {
+      if (voucherGroupIds.length === 0) return;
       const idSet = new Set(voucherGroupIds);
       setTransactions((prev) => prev.filter((t) => !idSet.has(t.voucherGroupId)));
-      await deleteVoucherGroupsAtomic(voucherGroupIds);
       notify(
         successMessage ||
           `${voucherGroupIds.length} ${
@@ -224,6 +239,12 @@ export default function App() {
           } deleted successfully.`,
         'info'
       );
+      window.scrollTo({top: 0});
+      try {
+        await deleteVoucherGroupsAtomic(voucherGroupIds);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Unable to delete vouchers.', 'error');
+      }
     },
     [notify]
   );
@@ -357,9 +378,13 @@ export default function App() {
   const currentLedgerSummary =
     screen.name === 'ledger' ? summariesById.get(screen.accountId) : undefined;
 
+  const statusBanner = toast ? (
+    <Toast toast={toast} onDismiss={dismissToast} />
+  ) : null;
+
   return (
     <>
-      <div className="min-h-screen bg-[#F1F1EE] text-black flex no-print">
+      <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-[#F1F1EE] text-black flex no-print">
         {/* Classic Finacle Left Navigation Tree Rail (Desktop) */}
         {!hideNavChrome && (
           <aside className="hidden lg:flex flex-col w-[236px] shrink-0 border-r border-[#D1D5DB] bg-white sticky top-0 h-screen select-none">
@@ -565,8 +590,8 @@ export default function App() {
         )}
 
         {/* Main Viewport */}
-        <div className="flex-1 min-w-0 min-h-screen bg-[#F1F1EE] flex flex-col">
-          <div className="flex-1 flex flex-col">
+        <div className="flex-1 min-w-0 w-full min-h-dvh overflow-x-hidden bg-[#F1F1EE] flex flex-col">
+          <div className="flex-1 w-full flex flex-col">
           {!isLoaded ? (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-3">
               <div className="h-8 w-52 rounded-[2px] bg-[#E5E7EB] animate-pulse" />
@@ -576,6 +601,7 @@ export default function App() {
             <HomeScreen
               menuCommands={menuCommands}
               onUnknownMenuCode={handleUnknownMenuCode}
+              statusBanner={statusBanner}
             />
           ) : screen.name === 'accounts' ? (
             <AccountsSummaryScreen
@@ -593,6 +619,7 @@ export default function App() {
                 setAccountModalOpen(true);
               }}
               onDeleteAccount={requestDeleteAccount}
+              statusBanner={statusBanner}
             />
           ) : screen.name === 'recent' ? (
             <RecentTransactionsScreen
@@ -605,11 +632,14 @@ export default function App() {
               }
               onDeleteVouchers={(ids) => handleDeleteVouchers(ids)}
               onAddTransaction={() => navigate({name: 'transaction'})}
+              statusBanner={statusBanner}
             />
           ) : screen.name === 'ledger' && currentLedgerSummary ? (
             <AccountLedgerScreen
               summary={currentLedgerSummary}
               allEntries={transactions}
+              menuCommands={menuCommands}
+              onUnknownMenuCode={handleUnknownMenuCode}
               onBack={goBack}
               onExport={() =>
                 setExportContext({type: 'ledger', accountId: currentLedgerSummary.account.id})
@@ -619,15 +649,20 @@ export default function App() {
               }
               onUpdateAccount={handleUpdateAccountDirect}
               onNotify={notify}
+              statusBanner={statusBanner}
             />
           ) : screen.name === 'transaction' ? (
             <TransactionFormScreen
               accounts={accounts}
               allEntries={transactions}
+              menuCommands={menuCommands}
+              onUnknownMenuCode={handleUnknownMenuCode}
               editVoucherGroupId={screen.editVoucherGroupId}
               presetAccountId={screen.presetAccountId}
               onCancel={goBack}
               onSaveVoucher={handleSaveVoucher}
+              onNotify={notify}
+              statusBanner={statusBanner}
             />
           ) : screen.name === 'trial-balance' ? (
             <TrialBalanceScreen
@@ -638,6 +673,7 @@ export default function App() {
               onBack={goBack}
               onExport={() => setExportContext({type: 'trial-balance'})}
               onOpenLedger={(accountId) => navigate({name: 'ledger', accountId})}
+              statusBanner={statusBanner}
             />
           ) : screen.name === 'profit-loss' ? (
             <ProfitLossScreen
@@ -648,6 +684,7 @@ export default function App() {
               onBack={goBack}
               onExport={() => setExportContext({type: 'profit-loss'})}
               onOpenLedger={(accountId) => navigate({name: 'ledger', accountId})}
+              statusBanner={statusBanner}
             />
           ) : screen.name === 'balance-sheet' ? (
             <BalanceSheetScreen
@@ -658,15 +695,16 @@ export default function App() {
               onBack={goBack}
               onExport={() => setExportContext({type: 'balance-sheet'})}
               onOpenLedger={(accountId) => navigate({name: 'ledger', accountId})}
+              statusBanner={statusBanner}
             />
           ) : (
             <HomeScreen
               menuCommands={menuCommands}
               onUnknownMenuCode={handleUnknownMenuCode}
+              statusBanner={statusBanner}
             />
           )}
           </div>
-          <Toast toast={toast} onDismiss={() => setToast(null)} />
         </div>
 
       </div>

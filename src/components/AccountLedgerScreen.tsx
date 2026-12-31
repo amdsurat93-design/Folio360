@@ -24,15 +24,19 @@ import {
   exportAccountClosingBalance,
   parseAndValidateClosingBalance,
 } from '../utils/export';
+import {FinacleMenuCommand, MenuShortcutBar} from './MenuShortcutBar';
 
 interface AccountLedgerScreenProps {
   summary: AccountSummary;
   allEntries: TransactionEntry[];
+  menuCommands: FinacleMenuCommand[];
+  onUnknownMenuCode: (code: string) => void;
   onBack: () => void;
   onExport: () => void;
   onEditVoucher: (voucherGroupId: string) => void;
   onUpdateAccount: (updated: Account) => void;
   onNotify: (text: string, tone: 'info' | 'success' | 'error') => void;
+  statusBanner?: React.ReactNode;
 }
 
 const INITIAL_LEDGER_BATCH = 80;
@@ -41,13 +45,16 @@ const LEDGER_BATCH_STEP = 80;
 export const AccountLedgerScreen: React.FC<AccountLedgerScreenProps> = ({
   summary,
   allEntries,
+  menuCommands,
+  onUnknownMenuCode,
   onBack,
   onExport,
   onEditVoucher,
   onUpdateAccount,
   onNotify,
+  statusBanner,
 }) => {
-  const {account, currentBalancePaise, totalDebitsPaise, totalCreditsPaise} = summary;
+  const {account, currentBalancePaise} = summary;
   const [sortOrder, setSortOrder] = useState<'oldest' | 'newest'>('oldest');
   const [moreOpen, setMoreOpen] = useState(false);
   const [pendingOpeningPayload, setPendingOpeningPayload] =
@@ -157,6 +164,10 @@ export const AccountLedgerScreen: React.FC<AccountLedgerScreenProps> = ({
             </div>
           </div>
 
+          <div className="hidden md:flex flex-1 justify-center px-2">
+            <MenuShortcutBar commands={menuCommands} onUnknownCode={onUnknownMenuCode} />
+          </div>
+
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
@@ -225,6 +236,14 @@ export const AccountLedgerScreen: React.FC<AccountLedgerScreenProps> = ({
             </div>
           </div>
         </div>
+
+        <div className="md:hidden px-3 pb-2.5">
+          <MenuShortcutBar
+            commands={menuCommands}
+            compact
+            onUnknownCode={onUnknownMenuCode}
+          />
+        </div>
       </header>
 
       {/* Finacle PACLI Toolbar */}
@@ -242,53 +261,13 @@ export const AccountLedgerScreen: React.FC<AccountLedgerScreenProps> = ({
         </div>
       </div>
 
+      {statusBanner && (
+        <div className="bg-[#F1F1EE] border-b border-[#D1D5DB]">
+          <div className="max-w-7xl mx-auto px-2.5 sm:px-5 py-1">{statusBanner}</div>
+        </div>
+      )}
+
       <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-5 pt-3 pb-12 space-y-3">
-        {/* Classic Finacle Account Details Strip */}
-        <section className="rounded-[2px] border border-[#D1D5DB] bg-white overflow-hidden">
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-[#E5E7EB]">
-            <div className="p-3 border-b lg:border-b-0 border-[#E5E7EB] bg-[#FAFAFA]">
-              <span className="block text-[10.5px] font-bold text-[#4B5563]">
-                Current Balance
-              </span>
-              <span className="block text-[18px] sm:text-[21px] font-normal text-black tracking-[-0.02em] tabular-nums mt-0.5">
-                {formatINR(currentBalancePaise)}
-              </span>
-            </div>
-
-            <div className="p-3 border-b lg:border-b-0 border-[#E5E7EB]">
-              <span className="block text-[10.5px] font-bold text-[#4B5563]">
-                Opening Balance
-              </span>
-              <span className="block text-[14.5px] font-normal text-black tabular-nums mt-0.5">
-                {formatINR(account.openingBalancePaise)}
-              </span>
-              {account.openingBalancePaise !== 0 && account.openingBalanceDateMillis > 0 && (
-                <span className="block text-[10.5px] text-[#4B5563] mt-0.5">
-                  Uploaded {formatDateShort(account.openingBalanceDateMillis)}
-                </span>
-              )}
-            </div>
-
-            <div className="p-3">
-              <span className="block text-[10.5px] font-bold text-[#4B5563]">
-                Total Debits
-              </span>
-              <span className="block text-[14.5px] font-normal text-black tabular-nums mt-0.5">
-                {formatINR(totalDebitsPaise)}
-              </span>
-            </div>
-
-            <div className="p-3">
-              <span className="block text-[10.5px] font-bold text-[#4B5563]">
-                Total Credits
-              </span>
-              <span className="block text-[14.5px] font-normal text-black tabular-nums mt-0.5">
-                {formatINR(totalCreditsPaise)}
-              </span>
-            </div>
-          </div>
-        </section>
-
         {/* Classic Finacle 5-Column Passbook Grid Table (zero horizontal scroll) */}
         <section className="rounded-[2px] border border-[#D1D5DB] bg-white overflow-hidden">
           <div className="w-full">

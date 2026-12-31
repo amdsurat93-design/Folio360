@@ -62,7 +62,7 @@ fi
 
 if [ ! -d "node_modules" ]; then
   echo "Packages install ho rahe hain..."
-  npm install
+  npm install --legacy-peer-deps
 fi
 
 if [ ! -d "dist" ]; then
@@ -85,7 +85,8 @@ echo ""
 
 case "$MODE" in
   local)
-    NODE_ENV=production PORT="$PORT" npx tsx server.ts &
+    echo "Same-Network Lock: ON (sirf isi Wi-Fi / Hotspot ke devices open kar sakte hain)."
+    LOCAL_ONLY=true NODE_ENV=production PORT="$PORT" npx tsx server.ts &
     SERVER_PID=$!
     wait "$SERVER_PID"
     ;;
@@ -98,7 +99,7 @@ case "$MODE" in
       exit 1
     fi
 
-    NODE_ENV=production PORT="$PORT" npx tsx server.ts &
+    LOCAL_ONLY=false NODE_ENV=production PORT="$PORT" npx tsx server.ts &
     SERVER_PID=$!
 
     sleep 2
@@ -125,7 +126,7 @@ case "$MODE" in
       exit 1
     fi
 
-    NODE_ENV=production PORT="$PORT" npx tsx server.ts &
+    LOCAL_ONLY=false NODE_ENV=production PORT="$PORT" npx tsx server.ts &
     SERVER_PID=$!
 
     sleep 2

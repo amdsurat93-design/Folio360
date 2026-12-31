@@ -115,39 +115,27 @@ export function exportReportPdf(
     const {doc, startY} = createBasePdf('Accounts Summary');
 
     let totalOpening = 0;
-    let totalDebit = 0;
-    let totalCredit = 0;
-    let totalBalance = 0;
 
     const body = summaries.map((s) => {
       totalOpening += s.account.openingBalancePaise;
-      totalDebit += s.totalDebitsPaise;
-      totalCredit += s.totalCreditsPaise;
-      totalBalance += s.currentBalancePaise;
       return [
         s.account.name,
         s.account.type,
         formatPdfAmount(s.account.openingBalancePaise),
-        formatPdfAmount(s.totalDebitsPaise),
-        formatPdfAmount(s.totalCreditsPaise),
-        formatPdfAmount(s.currentBalancePaise),
       ];
     });
 
     autoTable(doc, {
       ...TABLE_STYLES,
       startY,
-      head: [['Account Name', 'Category', 'Opening', 'Debit', 'Credit', 'Balance']],
-      body: body.length > 0 ? body : [['No accounts found', '-', '-', '-', '-', '-']],
+      head: [['Account Name', 'Category', 'Opening']],
+      body: body.length > 0 ? body : [['No accounts found', '-', '-']],
       foot:
         body.length > 0
           ? [[
               'Total',
               '',
               formatPdfAmount(totalOpening),
-              formatPdfAmount(totalDebit),
-              formatPdfAmount(totalCredit),
-              formatPdfAmount(totalBalance),
             ]]
           : undefined,
       footStyles: {
@@ -157,9 +145,6 @@ export function exportReportPdf(
       },
       columnStyles: {
         2: {halign: 'right'},
-        3: {halign: 'right'},
-        4: {halign: 'right'},
-        5: {halign: 'right', fontStyle: 'bold'},
       },
     });
 

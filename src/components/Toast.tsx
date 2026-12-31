@@ -14,19 +14,20 @@ interface ToastProps {
 export const Toast: React.FC<ToastProps> = ({toast, onDismiss}) => {
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(onDismiss, 5000);
+    const t = window.setTimeout(onDismiss, 10000);
     return () => window.clearTimeout(t);
   }, [toast, onDismiss]);
 
   if (!toast) return null;
 
   return (
-    <div
+    <p
       role="status"
-      className="no-print w-full px-4 py-2 bg-[#F1F1EE] border-t border-[#ACA899] text-[12.5px] font-bold text-[#CC0000] text-left font-[Tahoma,Arial,sans-serif]"
+      onClick={onDismiss}
+      className="no-print text-[12.5px] font-bold text-[#CC0000] text-left py-0.5 font-[Tahoma,Arial,sans-serif] cursor-pointer"
     >
       {toast.text}
-    </div>
+    </p>
   );
 };
 

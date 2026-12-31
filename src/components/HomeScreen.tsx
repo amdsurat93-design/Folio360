@@ -5,15 +5,17 @@ import {FinacleMenuCommand, MenuShortcutBar} from './MenuShortcutBar';
 interface HomeScreenProps {
   menuCommands: FinacleMenuCommand[];
   onUnknownMenuCode: (code: string) => void;
+  statusBanner?: React.ReactNode;
 }
 
 /**
- * Clean starting page with top header preserved, no "Hi, Priya!",
- * no menu table below, and a simple "Welcome Priya Barhe!" message.
+ * Clean starting page with top header preserved, scrolling red marquee above
+ * "Welcome Priya Barhe!", menu table below, and inline status messages directly under the table.
  */
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   menuCommands,
   onUnknownMenuCode,
+  statusBanner,
 }) => {
   return (
     <div className="min-h-full flex-1 flex flex-col bg-[#F1F1EE]">
@@ -39,16 +41,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-2xl px-4 sm:px-5 pt-4 pb-10 space-y-3">
-        <h2 className="home-welcome-bold text-[18px] sm:text-[19px] text-black text-left">
+      <div className="home-marquee-bar w-full overflow-hidden border-b border-[#ACA899] bg-[#F1F1EE] py-1.5 no-print">
+        <div className="home-marquee-track text-[13px] text-[#CC0000] whitespace-nowrap font-[Tahoma,Arial,sans-serif]">
+          &ldquo;Educate, agitate, and organize, treating struggle for dignity as a core duty.&rdquo;-Dr B. R. Ambedkar.
+        </div>
+      </div>
+
+      <main className="flex-1 w-full max-w-2xl px-3 sm:px-5 pt-3 pb-6 space-y-2.5">
+        <h2 className="home-welcome-bold text-[17px] sm:text-[19px] text-black text-left">
           Welcome Priya Barhe!
         </h2>
 
-        <section className="overflow-x-auto bg-white">
-          <table className="w-full border-collapse text-left">
+        {statusBanner}
+
+        <section className="overflow-hidden bg-white">
+          <table className="w-full table-fixed border-collapse text-left">
             <thead>
               <tr>
-                <th className="w-[88px]">Code</th>
+                <th className="w-[68px] sm:w-[88px]">Code</th>
                 <th>Menu Name</th>
               </tr>
             </thead>
@@ -85,12 +95,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </table>
         </section>
       </main>
-
-      <div className="home-marquee-bar w-full overflow-hidden border-t border-[#ACA899] bg-[#F1F1EE] py-1.5 no-print">
-        <div className="home-marquee-track text-[13px] text-[#CC0000] whitespace-nowrap font-[Tahoma,Arial,sans-serif]">
-          &ldquo;Educate, agitate, and organize, treating struggle for dignity as a core duty.&rdquo;-Dr B. R. Ambedkar.
-        </div>
-      </div>
     </div>
   );
 };

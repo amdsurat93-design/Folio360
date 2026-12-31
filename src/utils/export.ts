@@ -194,27 +194,18 @@ export function exportAllAccountsCsv(accounts: Account[], entries: TransactionEn
     ['folio360° Accounts & Ledger Report — Accounts Summary'],
     ['Generated At', new Date().toLocaleString('en-IN')],
     [],
-    ['Account Name', 'Category', 'Entries', 'Opening Balance (₹)', 'Total Debit (₹)', 'Total Credit (₹)', 'Current Balance (₹)'],
+    ['Account Name', 'Category', 'Entries', 'Opening Balance (₹)'],
   ];
 
-  let totalDebit = 0;
-  let totalCredit = 0;
   let totalOpening = 0;
-  let totalBalance = 0;
 
   for (const s of summaries) {
     totalOpening += s.account.openingBalancePaise;
-    totalDebit += s.totalDebitsPaise;
-    totalCredit += s.totalCreditsPaise;
-    totalBalance += s.currentBalancePaise;
     rows.push([
       s.account.name,
       s.account.type,
       s.entryCount,
       formatINR(s.account.openingBalancePaise),
-      formatINR(s.totalDebitsPaise),
-      formatINR(s.totalCreditsPaise),
-      formatINR(s.currentBalancePaise),
     ]);
   }
 
@@ -224,9 +215,6 @@ export function exportAllAccountsCsv(accounts: Account[], entries: TransactionEn
     '',
     entries.length,
     formatINR(totalOpening),
-    formatINR(totalDebit),
-    formatINR(totalCredit),
-    formatINR(totalBalance),
   ]);
 
   triggerBlobDownload(
